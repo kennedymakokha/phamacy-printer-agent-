@@ -1,0 +1,10 @@
+Package: pharmacy-printer-agent
+Version: 1.0.5
+Section: utils
+Priority: optional
+Architecture: amd64
+Depends: nodejs (>= 20), cups-client, bluez, python3, adduser, systemd
+Maintainer: Mtandao Ltd
+Description: Pharmacy Management Local Thermal Printer Agent
+ Local HTTP service for USB and Bluetooth ESC/POS thermal printers.
+ Supports automatic startup and Bluetooth RFCOMM binding.

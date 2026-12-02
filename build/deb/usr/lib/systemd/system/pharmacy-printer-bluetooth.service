@@ -1,0 +1,11 @@
+[Unit]
+Description=Pharmacy Printer Bluetooth RFCOMM Binding
+After=bluetooth.service
+Requires=bluetooth.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/pharmacy-printer-bind
+
+[Install]
+WantedBy=multi-user.target

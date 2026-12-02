@@ -1,0 +1,9 @@
+[Unit]
+Description=Watch Pharmacy Printer Bluetooth Configuration
+
+[Path]
+PathChanged=/var/lib/pharmacy-printer-agent/config.json
+Unit=pharmacy-printer-bluetooth.service
+
+[Install]
+WantedBy=multi-user.target

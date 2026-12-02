@@ -1,0 +1,42 @@
+#!/bin/sh
+set -e
+
+if ! getent passwd pharmacy-printer >/dev/null; then
+    adduser --system --group \
+        --home /var/lib/pharmacy-printer-agent \
+        --no-create-home \
+        --shell /usr/sbin/nologin \
+        pharmacy-printer
+fi
+
+adduser pharmacy-printer dialout || true
+adduser pharmacy-printer lp || true
+
+install -d -o pharmacy-printer -g pharmacy-printer -m 0750 \
+    /var/lib/pharmacy-printer-agent
+
+# Generate a unique token on first installation only.
+# Preserve the existing token during package upgrades.
+TOKEN_FILE="/var/lib/pharmacy-printer-agent/printer-token"
+
+if [ ! -s "$TOKEN_FILE" ]; then
+    TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+    printf 'PRINTER_TOKEN=%s\n' "$TOKEN" > "$TOKEN_FILE"
+fi
+
+chown root:root "$TOKEN_FILE"
+chmod 0600 "$TOKEN_FILE"
+
+systemctl daemon-reload
+systemctl enable pharmacy-printer-bluetooth.service
+systemctl enable pharmacy-printer-bluetooth.path
+systemctl enable pharmacy-printer-agent.service
+
+systemctl start pharmacy-printer-bluetooth.path || true
+systemctl reset-failed pharmacy-printer-bluetooth.service || true
+systemctl start pharmacy-printer-bluetooth.service || true
+
+systemctl restart pharmacy-printer-agent.service || \
+    systemctl start pharmacy-printer-agent.service
+
+exit 0

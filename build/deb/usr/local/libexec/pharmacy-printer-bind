@@ -1,0 +1,47 @@
+#!/usr/bin/python3
+
+import json
+import os
+import re
+import subprocess
+import sys
+
+CONFIG = "/var/lib/pharmacy-printer-agent/config.json"
+RFCOMM = "/usr/bin/rfcomm"
+
+# Always release the previous binding first.
+subprocess.run(
+    [RFCOMM, "release", "0"],
+    stdout=subprocess.DEVNULL,
+    stderr=subprocess.DEVNULL
+)
+
+if not os.path.exists(CONFIG):
+    sys.exit(0)
+
+try:
+    with open(CONFIG, "r", encoding="utf-8") as file:
+        config = json.load(file)
+
+    if config.get("connectionType", "usb") != "bluetooth":
+        sys.exit(0)
+
+    address = str(config.get("bluetoothAddress", "")).upper()
+    channel = int(config.get("bluetoothChannel", 1))
+
+    if not re.fullmatch(r"([0-9A-F]{2}:){5}[0-9A-F]{2}", address):
+        raise ValueError("Invalid Bluetooth MAC address")
+
+    if channel < 1 or channel > 30:
+        raise ValueError("Invalid RFCOMM channel")
+
+    subprocess.run(
+        [RFCOMM, "bind", "0", address, str(channel)],
+        check=True
+    )
+
+    print(f"Bound Bluetooth printer {address} on RFCOMM channel {channel}")
+
+except Exception as error:
+    print(f"Bluetooth binding failed: {error}", file=sys.stderr)
+    sys.exit(1)

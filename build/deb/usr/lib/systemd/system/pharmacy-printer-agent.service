@@ -1,0 +1,27 @@
+[Unit]
+Description=Pharmacy Local Thermal Printer Agent
+After=network.target bluetooth.service pharmacy-printer-bluetooth.service
+Requires=pharmacy-printer-bluetooth.service
+Wants=pharmacy-printer-bluetooth.path
+
+[Service]
+Type=simple
+User=pharmacy-printer
+Group=pharmacy-printer
+SupplementaryGroups=dialout lp
+
+WorkingDirectory=/opt/pharmacy-printer-agent
+
+Environment=NODE_ENV=production
+Environment=PRINTER_PORT=3333
+Environment=PRINTER_CONFIG_PATH=/var/lib/pharmacy-printer-agent/config.json
+EnvironmentFile=/var/lib/pharmacy-printer-agent/printer-token
+Environment=PRINTER_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173,https://pharmacy.mtandao.app
+
+ExecStart=/usr/bin/node /opt/pharmacy-printer-agent/server.js
+
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

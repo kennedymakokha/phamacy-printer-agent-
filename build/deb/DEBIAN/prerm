@@ -1,0 +1,14 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = "remove" ]; then
+    systemctl stop pharmacy-printer-agent.service || true
+    systemctl stop pharmacy-printer-bluetooth.path || true
+    systemctl stop pharmacy-printer-bluetooth.service || true
+
+    systemctl disable pharmacy-printer-agent.service || true
+    systemctl disable pharmacy-printer-bluetooth.path || true
+    systemctl disable pharmacy-printer-bluetooth.service || true
+fi
+
+exit 0

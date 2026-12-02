@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+
+TOKEN_FILE="/var/lib/pharmacy-printer-agent/printer-token"
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Run this command using sudo:"
+    echo "sudo pharmacy-printer-token"
+    exit 1
+fi
+
+if [ ! -r "$TOKEN_FILE" ]; then
+    echo "Printer token is not available."
+    exit 1
+fi
+
+sed -n 's/^PRINTER_TOKEN=//p' "$TOKEN_FILE"
