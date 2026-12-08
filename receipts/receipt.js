@@ -156,12 +156,23 @@ export function buildReceipt(receipt) {
 
   chunks.push(text(line("-", width) + "\n"));
 
-  // Items
+  // Print item names, quantities and original unit prices.
+  // Discounts are summarized once below rather than shown per item.
+  let calculatedSubtotal = 0;
+  let calculatedDiscount = 0;
+
   for (const item of items) {
     const name = clean(item.name || item.medicineName || "Item");
     const quantity = Number(item.quantity || 0);
-    const price = Number(item.price || item.sellingPrice || 0);
-    const total = Number(item.total ?? quantity * price);
+    const price = Number(item.price ?? item.unitPrice ?? item.sellingPrice ?? 0);
+    const finalUnitPrice = Number(item.finalUnitPrice ?? price);
+    const discountAmount = Number(
+      item.discountAmount ??
+      Math.max(0, (price - finalUnitPrice) * quantity)
+    );
+
+    calculatedSubtotal += quantity * price;
+    calculatedDiscount += discountAmount;
 
     for (const part of wrap(name, width)) {
       chunks.push(text(part + "\n"));
@@ -170,17 +181,40 @@ export function buildReceipt(receipt) {
     chunks.push(
       text(row(
         `${quantity} x ${money(price, currency)}`,
-        money(total, currency),
+        money(quantity * price, currency),
         width
       ) + "\n")
     );
   }
 
+  const totalAmount = Number(sale.totalAmount || 0);
+  const totalDiscount = Number(
+    sale.totalDiscount ?? calculatedDiscount
+  );
+  const subtotalBeforeDiscount = Number(
+    sale.subtotalBeforeDiscount ??
+    (totalAmount + totalDiscount || calculatedSubtotal)
+  );
+
   chunks.push(text(line("-", width) + "\n"));
 
-  // Totals
+  // Consolidated totals.
+  chunks.push(
+    text(row("Subtotal", money(subtotalBeforeDiscount, currency), width) + "\n")
+  );
+
+  if (totalDiscount > 0) {
+    chunks.push(
+      text(row(
+        "Total discount",
+        `-${money(totalDiscount, currency)}`,
+        width
+      ) + "\n")
+    );
+  }
+
   chunks.push(command(ESC, 0x45, 0x01));
-  chunks.push(text(row("TOTAL", money(sale.totalAmount, currency), width) + "\n"));
+  chunks.push(text(row("TOTAL", money(totalAmount, currency), width) + "\n"));
   chunks.push(command(ESC, 0x45, 0x00));
 
   if (sale.amountPaid !== undefined) {
@@ -189,6 +223,52 @@ export function buildReceipt(receipt) {
 
   if (sale.changeAmount !== undefined) {
     chunks.push(text(row("Change", money(sale.changeAmount, currency), width) + "\n"));
+  }
+
+  if (sale.syncStatus === "PENDING" || sale.pendingSync === true) {
+    chunks.push(text(line("=", width) + "\n"));
+    chunks.push(command(ESC, 0x61, 0x01));
+    chunks.push(command(ESC, 0x45, 0x01));
+    chunks.push(text("PENDING SYNC\n"));
+    chunks.push(command(ESC, 0x45, 0x00));
+    chunks.push(text("NOT YET SYNCED TO SERVER\n"));
+    chunks.push(command(ESC, 0x61, 0x00));
+    chunks.push(text(line("=", width) + "\n"));
+  }
+
+  // Loyalty details: only show confirmed points after server sync.
+  const isPendingSync =
+    sale.syncStatus === "PENDING" || sale.pendingSync === true;
+
+  if (isPendingSync) {
+    if (sale.customer) {
+      const pointsEarned = Number(sale.loyaltyPointsEarned || 0);
+      const pointsBalance = Number(sale.customerPointsBalance || 0);
+
+      chunks.push(text(row("Est. points earned", String(pointsEarned), width) + "\n"));
+      chunks.push(text(row("Projected points", String(pointsBalance), width) + "\n"));
+      chunks.push(text("ESTIMATED - CONFIRM AFTER SYNC\n"));
+    } else {
+      for (const part of wrap(
+        "REGISTER AS A CUSTOMER TO EARN LOYALTY POINTS",
+        width
+      )) {
+        chunks.push(text(part + "\n"));
+      }
+    }
+  } else if (sale.customer) {
+    const pointsEarned = Number(sale.loyaltyPointsEarned || 0);
+    const pointsBalance = Number(sale.customerPointsBalance || 0);
+
+    chunks.push(text(row("Points earned", String(pointsEarned), width) + "\n"));
+    chunks.push(text(row("Total points", String(pointsBalance), width) + "\n"));
+  } else {
+    for (const part of wrap(
+      "REGISTER AS A CUSTOMER TO EARN LOYALTY POINTS",
+      width
+    )) {
+      chunks.push(text(part + "\n"));
+    }
   }
 
   chunks.push(text(line("-", width) + "\n"));

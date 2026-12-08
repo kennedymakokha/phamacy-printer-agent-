@@ -9,6 +9,7 @@ import {
 } from "electron";
 
 import path from "node:path";
+import { readFile } from "node:fs/promises";
 import { startServer } from "./server.js";
 
 let tray = null;
@@ -21,12 +22,33 @@ if (!gotLock) {
 } else {
   app.on("second-instance", () => {});
 
-  app.whenReady().then(() => {
+  app.whenReady().then(async () => {
     try {
+      const userDataPath = app.getPath("userData");
+
       process.env.PRINTER_CONFIG_PATH = path.join(
-        app.getPath("userData"),
+        userDataPath,
         "config.json"
       );
+
+      // Load the existing permanent printer token securely.
+      // The token file is created during migration and is not logged.
+      if (!process.env.PRINTER_TOKEN) {
+        try {
+          const savedToken = await readFile(
+            path.join(userDataPath, "printer-token"),
+            "utf8"
+          );
+
+          if (savedToken.trim()) {
+            process.env.PRINTER_TOKEN = savedToken.trim();
+          }
+        } catch (error) {
+          if (error.code !== "ENOENT") {
+            throw error;
+          }
+        }
+      }
 
       server = startServer();
 

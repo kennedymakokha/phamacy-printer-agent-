@@ -30,7 +30,6 @@ import {
 const PORT = Number(process.env.PRINTER_PORT || 3333);
 const HOST = "127.0.0.1";
 
-const TOKEN = process.env.PRINTER_TOKEN || "";
 
 const ALLOWED_ORIGINS = (
   process.env.PRINTER_ALLOWED_ORIGINS ||
@@ -168,7 +167,9 @@ function requireToken(req, res) {
   const requestToken = req.headers["x-printer-token"];
 
   // Preserve permanent-token authentication for local administration.
-  if (TOKEN && requestToken && requestToken === TOKEN) {
+  const expectedToken = process.env.PRINTER_TOKEN || "";
+
+  if (expectedToken && requestToken && requestToken === expectedToken) {
     return true;
   }
 

@@ -1,7 +1,11 @@
 {
   "name": "pharmacy-printer-agent",
-  "version": "1.0.0",
+  "version": "1.0.7",
   "description": "Local USB thermal printer agent for Pharmacy Management",
+  "author": {
+    "name": "Mtandao Ltd",
+    "email": "katchibo2@gmail.com"
+  },
   "private": true,
   "type": "module",
   "main": "main.js",
